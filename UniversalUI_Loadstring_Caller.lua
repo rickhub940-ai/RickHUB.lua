@@ -1,7 +1,7 @@
 -- Full client-side example for the public UniversalUI API.
 -- Replace LIBRARY_URL with the Raw URL where you host UniversalUI.lua.
 
-local LIBRARY_URL = "https://raw.githubusercontent.com/rickhub940-ai/RickHUB.lua/main/UniversalUI.lua"
+local LIBRARY_URL = "https://raw.githubusercontent.com/rickhub940-ai/RickHUB.lua/arena/bcbe96a1-rickhub-lua/UniversalUI.lua"
 local source = game:HttpGet(LIBRARY_URL)
 local UniversalUI = assert(loadstring(source, "UniversalUI"))()
 
