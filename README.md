@@ -1,81 +1,98 @@
-# UniversalUI
+# UniversalUI 2.0
 
-`UniversalUI.lua` เป็น UI library ฝั่ง client สำหรับโหลดแบบ `loadstring` โดยไฟล์จะ `return` ตาราง library กลับมา สามารถเรียกสร้างหน้าต่างด้วย `UniversalUI:CreateWindow(...)` แล้วผูกฟังก์ชันของคุณเข้ากับปุ่มและสวิตช์ที่มีอยู่ได้
+`UniversalUI.lua` เป็น UI library ฝั่ง client ที่เริ่มต้นด้วยหน้าต่างเปล่า ไม่มีแท็บหรือปุ่มสำเร็จรูป คุณสร้างแท็บ/section/control เองจาก caller script ได้ในรูปแบบคล้าย WindUI
 
-## วิธีเรียกใช้
-
-แก้ `LIBRARY_URL` ใน [`UniversalUI_Loadstring_Caller.lua`](UniversalUI_Loadstring_Caller.lua) ให้เป็น Raw URL ของไฟล์ `UniversalUI.lua` ที่คุณโฮสต์ไว้ แล้วเรียกจาก client context:
+## โหลด library
 
 ```lua
+local LIBRARY_URL = "https://raw.githubusercontent.com/rickhub940-ai/RickHUB.lua/arena/bcbe96a1-rickhub-lua/UniversalUI.lua"
 local UniversalUI = loadstring(game:HttpGet(LIBRARY_URL))()
-
-local Window = UniversalUI:CreateWindow({
-    Title = "My Hub",
-    Theme = "Dark",
-})
 ```
 
-ดูตัวอย่างเต็มได้ใน `UniversalUI_Loadstring_Caller.lua`
+ใช้ลิงก์ branch ด้านบนระหว่างที่ยังไม่ merge เข้า `main`; หลัง merge แล้วค่อยเปลี่ยน URL เป็น `/main/UniversalUI.lua` ได้ ตัวอย่างเต็มอยู่ใน `UniversalUI_Loadstring_Caller.lua`
 
-## ใส่ฟังก์ชันของคุณเอง
-
-ใช้ `Callbacks` สำหรับสวิตช์/สไลเดอร์ และ `Actions` สำหรับปุ่มคำสั่ง:
+## สร้าง UI ของตัวเอง
 
 ```lua
 local Window = UniversalUI:CreateWindow({
     Title = "My Hub",
     Theme = "Dark",
+    Size = UDim2.fromOffset(760, 500),
+    ToggleKey = Enum.KeyCode.RightControl,
     Callbacks = {
-        SpeedBoost = function(enabled, key, window)
-            -- ใส่โค้ดเปิด/ปิดฟังก์ชันของคุณตรงนี้
-        end,
-        WalkSpeed = function(value, key, window)
-            -- ใส่โค้ดที่ใช้ค่าจากสไลเดอร์ตรงนี้
+        AutoFarm = function(value, key, window)
+            print(key, value)
         end,
     },
     Actions = {
-        ResetMovement = function(window, key)
-            -- ใส่โค้ดเมื่อกดปุ่มตรงนี้
+        ScanSpawns = function(window, key)
+            window:Notify({ Title = "Done", Content = "Scan finished", Type = "Success" })
         end,
     },
 })
+
+local Tab = Window:CreateTab({ Title = "Farm", Icon = "⚙" })
+local Section = Tab:CreateSection({ Title = "Automation" })
+
+Section:AddToggle({ Key = "AutoFarm", Title = "Auto Farm", Default = false })
+Section:AddButton({ Key = "ScanSpawns", Title = "Scan Spawns" })
+Section:AddSlider({ Key = "Speed", Title = "Speed", Min = 1, Max = 100, Default = 25 })
 ```
 
-Callback จะถูกเรียกผ่าน `pcall`; ถ้าโค้ด callback มี error จะ `warn` โดยไม่ทำให้ UI หยุดทำงาน ค่า callback ของ `Callbacks` จะถูกเรียกหนึ่งครั้งตอนสร้างหน้าต่างด้วยค่าปัจจุบัน และเรียกซ้ำเมื่อค่ามีการเปลี่ยน ส่วน `Actions` จะทำงานหลังจาก action ภายในของ UI
+ปุ่มจะเรียก `Actions[key]` ตาม `Key` ของปุ่ม ส่วน Toggle/Slider/Dropdown/Input/Keybind จะเรียก `Callbacks[key]` เมื่อค่าเปลี่ยน และเรียกตอนสร้างครั้งแรกด้วย (กำหนด `FireOnInit = false` เพื่อปิดการเรียกครั้งแรก) สามารถใส่ `Callback = function(...) ... end` แยกใน options ของคอนโทรลได้ด้วย
 
-เพิ่ม callback หรืออ่าน/เปลี่ยนค่าได้หลังสร้างหน้าต่าง:
+## API ที่ใช้สร้างคอนโทรล
 
 ```lua
-Window:OnValueChanged("JumpPower", function(value, key, window)
-    print(key, value)
-end, true) -- true คือเรียกทันทีหนึ่งครั้งด้วยค่าปัจจุบัน
+local Tab = Window:CreateTab({ Title = "Settings" })
+local Section = Tab:CreateSection("General")
 
-Window:OnAction("DemoButton", function(window, key)
-    print(key, "clicked")
-end)
-
-local speed = Window:GetValue("WalkSpeed")
-Window:SetValue("WalkSpeed", 24)
+Section:AddButton({ Key = "Apply", Title = "Apply", Callback = function(window, key) end })
+Section:AddToggle({ Key = "Enabled", Title = "Enabled", Default = true, Callback = function(value) end })
+Section:AddSlider({ Key = "Amount", Title = "Amount", Min = 0, Max = 100, Step = 1, Default = 10 })
+Section:AddDropdown({ Key = "Mode", Title = "Mode", Options = { "A", "B" }, Default = "A" })
+Section:AddInput({ Key = "Name", Title = "Name", Placeholder = "Type here", Default = "" })
+Section:AddKeybind({ Key = "Hotkey", Title = "Hotkey", Default = Enum.KeyCode.Unknown })
+Section:AddLabel({ Key = "Hint", Text = "Custom label" })
+Section:AddParagraph({ Title = "Info", Content = "Description text" })
+Section:AddDivider()
 ```
 
-`OnValueChanged` และ `OnAction` คืนค่า connection ที่เรียก `:Disconnect()` ได้ ส่วน `Window:GetControl(name)` ใช้หา Instance ของคอนโทรลที่มีอยู่
+WindUI-style aliases ก็ใช้ได้: `Window:Tab(...)`, `Tab:Section(...)`, `Tab:Button(...)`, `Tab:Toggle(...)`, `Tab:Slider(...)`, `Tab:Dropdown(...)` เป็นต้น ถ้าเพิ่ม control ผ่าน Tab โดยตรง library จะสร้าง section เปล่าให้โดยอัตโนมัติ
 
-## คีย์ของคอนโทรล
+## ค่าของ controls และ events
 
-ตัวอย่างคีย์ค่าที่มีให้ เช่น `Aimbot`, `SpeedBoost`, `ESPPlayers`, `WalkSpeed`, `JumpPower`, `FlyHack`, `InfiniteJump`, `UISize`, `Animations` รวมถึงคอนโทรลในหน้า `API` และ `3D` ส่วนคีย์ของ action เช่น `ResetMovement`, `ResetAbilities`, `ResetIndicators`, `ResetDisplay`, `Center`, `Fit`, `Collapse`, `Hide`, `GoHome` และ `DemoButton`
+```lua
+Window:SetValue("Amount", 30)
+print(Window:GetValue("Amount"))
 
-เวอร์ชันนี้เป็น UI ตัวอย่างที่มีหน้าและคอนโทรลกำหนดไว้แล้ว สามารถผูก logic ของคุณกับคอนโทรลเหล่านี้ผ่าน callbacks ได้ หากต้องการเพิ่มหน้า/คอนโทรลที่มองเห็นได้ ต้องต่อยอด `buildScreen()` และ `attach()` ใน `UniversalUI.lua`
+local instance = Window:GetControl("Amount")
+local element = Window:GetElement("Amount")
+element:SetValue(50)
+print(element:GetValue())
 
-## เมธอดของหน้าต่าง
+element:SetVisible(false)
+element:SetEnabled(false)
+element:Destroy()
 
-- `Window:SetTitle(title)`
-- `Window:SetTheme(name)`
-- `Window:SetVisible(boolean)`, `Window:Toggle()`, `Window:IsOpen()`, `Window:Focus()`
-- `Window:SetPosition(UDim2)`, `Window:SetSize(UDim2)`
-- `Window:GetValue(key)`, `Window:SetValue(key, value)`, `Window:GetControl(name)`
-- `Window:OnValueChanged(key, callback, fireImmediately)`, `Window:OnAction(key, callback)`
-- `Window:Destroy()`
+local changed = Window:OnValueChanged("Amount", function(value, key, window)
+    print(key, value)
+end, true) -- true = เรียกทันทีหนึ่งครั้ง
 
-`UniversalUI:GetThemes()` ใช้ดูชื่อธีมที่มี และ `UniversalUI:SetTheme(name)` ใช้เปลี่ยนธีมของหน้าต่างที่เปิดอยู่ `UniversalUI:AddTheme(spec)` ใน reference build นี้ยังไม่รองรับการเพิ่ม palette ใหม่; ยอมรับเฉพาะชื่อ `Studio` ที่เป็นธีม built-in อยู่แล้ว ส่วนชื่ออื่นจะแจ้ง error
+local action = Window:OnAction("Apply", function(window, key)
+    print(key, "clicked")
+end)
+changed:Disconnect()
+action:Disconnect()
+```
 
-`UniversalUI_Loadstring_Caller.lua` แสดงตัวอย่างการเรียก API ของ library และ window รวมถึงการ subscribe/disconnect callbacks และเมธอดควบคุมหน้าต่าง
+## เมธอดอื่น
+
+- Library: `GetThemes()`, `AddTheme(spec)`, `SetTheme(name)`, `CreateWindow(config)`
+- Window: `CreateTab(config)`, `CreateSection(config)`, `GetValue(key)`, `SetValue(key, value)`, `GetControl(key)`, `GetElement(key)`
+- Window events: `OnValueChanged(key, callback, fireImmediately)`, `OnAction(key, callback)`, `FireAction(key)`
+- Window settings: `SetTitle(title)`, `SetTheme(name)`, `SetSize(UDim2)`, `SetPosition(UDim2)`, `SetVisible(boolean)`, `Toggle()`, `IsOpen()`, `Focus()`, `Notify(options)`, `Destroy()`
+- Tab: `CreateSection(config)`, `Select()`, `SetTitle(title)`, `Destroy()`
+- Section: `AddButton`, `AddToggle`, `AddSlider`, `AddDropdown`, `AddInput`, `AddKeybind`, `AddLabel`, `AddParagraph`, `AddDivider`
+
+Theme ใหม่เพิ่มได้ด้วย `UniversalUI:AddTheme({ Name = "MyTheme", Base = "Dark", Accent = Color3.fromRGB(255, 180, 65) })`

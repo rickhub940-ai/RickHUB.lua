@@ -1,80 +1,152 @@
--- Full client-side example for the public UniversalUI API.
--- Replace LIBRARY_URL with the Raw URL where you host UniversalUI.lua.
+-- UniversalUI example: the library starts blank; all tabs and controls are added here.
+-- Replace LIBRARY_URL with the Raw URL for your hosted UniversalUI.lua.
 
 local LIBRARY_URL = "https://raw.githubusercontent.com/rickhub940-ai/RickHUB.lua/arena/bcbe96a1-rickhub-lua/UniversalUI.lua"
 local source = game:HttpGet(LIBRARY_URL)
 local UniversalUI = assert(loadstring(source, "UniversalUI"))()
 
--- Library properties and methods.
 print("UniversalUI version:", UniversalUI.Version)
-for _, themeName in ipairs(UniversalUI:GetThemes()) do
-    print("Built-in theme:", themeName)
-end
+print("Themes:", table.concat(UniversalUI:GetThemes(), ", "))
 
--- AddTheme is currently a fixed-preset placeholder in this reference build:
--- Studio is already built in; arbitrary custom palettes are not supported here.
--- UniversalUI:AddTheme({ Name = "Studio" })
+-- Optional custom theme. Theme colors are Color3 values.
+UniversalUI:AddTheme({
+    Name = "Rick",
+    Base = "Dark",
+    Accent = Color3.fromRGB(255, 180, 65),
+    Background = Color3.fromRGB(15, 13, 12),
+})
 
 local Window = UniversalUI:CreateWindow({
     Title = "My Hub",
-    Theme = "Dark",
+    Theme = "Rick",
+    Size = UDim2.fromOffset(760, 500),
+    ToggleKey = Enum.KeyCode.RightControl,
 
-    -- Value callbacks receive (newValue, key, window) and fire once at startup.
+    -- Callbacks are matched to controls by their Key.
     Callbacks = {
-        SpeedBoost = function(enabled, key, window)
-            print(key, enabled)
-            -- Add your own enable / disable code here.
-        end,
-        WalkSpeed = function(value, key, window)
+        AutoFarm = function(value, key, window)
             print(key, value)
-            -- Add your own slider logic here.
+            -- Add your own code here.
+        end,
+        StatAmount = function(value, key, window)
+            print(key, value)
+        end,
+        Prediction = function(value, key, window)
+            print(key, value)
         end,
     },
 
-    -- Action callbacks receive (window, key), after the built-in action runs.
+    -- Actions are matched to buttons by their Key.
     Actions = {
-        ResetMovement = function(window, key)
-            print(key, "clicked")
-            -- Add your own button action here.
+        ScanSpawns = function(window, key)
+            window:Notify({
+                Title = "Scan complete",
+                Content = "Add your own result here.",
+                Type = "Success",
+                Duration = 3,
+            })
         end,
     },
 })
 
--- Apply a theme to every currently open UniversalUI window.
-UniversalUI:SetTheme("Dark")
+-- Add a tab and sections. The library creates no preset tabs or buttons.
+local FarmTab = Window:CreateTab({ Title = "Farm", Icon = "⚙" })
+local FarmSection = FarmTab:CreateSection({ Title = "Automation" })
+FarmSection:AddToggle({
+    Key = "AutoFarm",
+    Title = "Auto Farm",
+    Desc = "Enable or disable your own routine",
+    Default = false,
+})
+FarmSection:AddToggle({ Key = "AutoChest", Title = "Auto Chest", Default = false })
+FarmSection:AddButton({ Key = "ScanSpawns", Title = "Scan Spawns" })
+FarmSection:AddDivider()
+FarmSection:AddParagraph({
+    Title = "Add your code",
+    Content = "Use the callbacks above to connect your own logic to these controls.",
+})
 
--- Read and write values. These names refer to controls already in the reference UI.
-local walkSpeed = Window:GetValue("WalkSpeed")
-print("Current WalkSpeed:", walkSpeed)
-Window:SetValue("WalkSpeed", 24)
+local StatsTab = Window:CreateTab({ Title = "Stats", Icon = "▤" })
+local StatsSection = StatsTab:CreateSection("Upgrade")
+StatsSection:AddToggle({ Key = "AutoStats", Title = "Auto Stats", Default = false })
+StatsSection:AddSlider({
+    Key = "StatAmount",
+    Title = "Amount",
+    Min = 1,
+    Max = 100,
+    Step = 1,
+    Default = 1,
+})
+StatsSection:AddSlider({
+    Key = "StatDelay",
+    Title = "Delay",
+    Min = 0.05,
+    Max = 1,
+    Step = 0.05,
+    Default = 0.1,
+})
+StatsSection:AddDropdown({
+    Key = "StatType",
+    Title = "Stat type",
+    Options = { "Melee", "Defense", "Sword", "Gun", "Fruit" },
+    Default = "Melee",
+})
+StatsSection:AddInput({
+    Key = "PresetName",
+    Title = "Preset name",
+    Placeholder = "Type a name",
+    Default = "",
+})
+StatsSection:AddKeybind({
+    Key = "StatsKeybind",
+    Title = "Stats shortcut",
+    Default = Enum.KeyCode.Unknown,
+})
+StatsSection:AddLabel({ Key = "StatsHint", Text = "Controls are defined by this caller script." })
 
--- GetControl returns the matching Roblox UI instance, or nil if it does not exist.
-local speedControl = Window:GetControl("SpeedBoost")
-print("Speed control:", speedControl)
+local VisualTab = Window:Tab({ Title = "Visual", Icon = "◉" }) -- WindUI-style alias
+local VisualSection = VisualTab:Section({ Title = "Aim settings" })
+VisualSection:Toggle({ Key = "SilentAim", Title = "Silent Aim", Default = false })
+VisualSection:Toggle({ Key = "ShowFOV", Title = "Show FOV", Default = false })
+VisualSection:Toggle({ Key = "ShowLine", Title = "Show Target Line", Default = false })
+VisualSection:Toggle({ Key = "TeamCheck", Title = "Team Check", Default = false })
+VisualSection:Slider({ Key = "FOVSize", Title = "FOV size", Min = 10, Max = 500, Step = 1, Default = 150 })
+VisualSection:Slider({ Key = "Prediction", Title = "Prediction", Min = 0, Max = 0.5, Step = 0.01, Default = 0.12 })
+VisualSection:Dropdown({
+    Key = "HitPart",
+    Title = "Hit part",
+    Options = { "HumanoidRootPart", "Head" },
+    Default = "HumanoidRootPart",
+})
 
--- Subscribe after window creation. The optional third argument fires immediately.
-local jumpConnection = Window:OnValueChanged("JumpPower", function(value, key, window)
-    print(key, "changed to", value)
-end, true)
-
-local buttonConnection = Window:OnAction("DemoButton", function(window, key)
-    print(key, "was clicked")
-end)
-
--- Window appearance and visibility APIs.
+-- UniversalUI and Window APIs.
+UniversalUI:SetTheme("Rick") -- changes the default and all current windows
 Window:SetTitle("My Custom Hub")
-Window:SetTheme("Light")
-Window:SetSize(UDim2.fromOffset(900, 480))
+Window:SetTheme("Dark")
+Window:SetSize(UDim2.fromOffset(760, 500))
 Window:SetPosition(UDim2.fromOffset(80, 80))
 
-Window:SetVisible(false)
-print("Open?", Window:IsOpen())
-Window:Toggle() -- toggles visibility
-Window:Focus()  -- makes the window visible and focuses it
+local amount = Window:GetValue("StatAmount")
+Window:SetValue("StatAmount", amount or 1)
+local amountControl = Window:GetControl("StatAmount")
+local amountElement = Window:GetElement("StatAmount")
+print("Amount control:", amountControl, amountElement and amountElement:GetValue())
 
--- Disconnect event subscriptions when no longer needed.
--- jumpConnection:Disconnect()
--- buttonConnection:Disconnect()
+local valueConnection = Window:OnValueChanged("AutoFarm", function(value, key, window)
+    print(key, "changed to", value)
+end, true)
+local actionConnection = Window:OnAction("ScanSpawns", function(window, key)
+    print("Action observed:", key)
+end)
 
--- Destroy the window when finished. Uncomment to close it immediately:
+Window:Notify({ Title = "Ready", Content = "Add your own controls and callbacks.", Type = "Info" })
+print("Window open:", Window:IsOpen())
+
+-- Other lifecycle methods; call these when needed:
+-- Window:SetVisible(false)
+-- Window:Toggle()
+-- Window:Focus()
+-- valueConnection:Disconnect()
+-- actionConnection:Disconnect()
+-- Window:FireAction("ScanSpawns")
 -- Window:Destroy()
